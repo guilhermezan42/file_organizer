@@ -1,16 +1,25 @@
 import argparse
 from pathlib import Path
 
+EXTENSIONS_CONVERSION = {
+    'py': 'python-files',
+    'txt': 'text-files',
+    'pdf': 'pdf-files',
+    'md': 'md-files',
+    'jpeg': 'jpeg-files',
+    'png': 'image-files',
+}
+
 def main():
     directory_path = parse_args()
     validated_directory = get_valid_directory(directory_path)
     files = get_files(validated_directory)
     grouped_files = group_files(files)
-    organize_files(validated_directory, grouped_files) 
+    print(organize_files(validated_directory, grouped_files) )
 
 
 def get_files(path: Path) -> list[str]:
-    files = [x.name for x in path.iterdir() if x.is_file()]
+    files = [x for x in path.iterdir() if x.is_file()]
     return files
     
 
@@ -19,18 +28,32 @@ def group_files(files:list) -> list:
     grouped_files = {}
 
     for file in files:
-        extension = file.split('.')[-1]
+        extension = file.name.split('.')[-1] #file.suffix
         if extension not in grouped_files.keys():
             grouped_files[extension] = []
         grouped_files[extension].append(file)
     
     return grouped_files
+
     # {py : [oi.py, teste.py]}
-def organize_files(path:Path, grouped_files:dict[str,list[str]]) -> None:
-    for ext in  grouped_files.keys():
-        path = path/ext
-        print(path)
-        path.mkdir(exist_ok=True)
+def organize_files(path:Path, grouped_files:dict[str,list[Path]]) -> str:
+    #? Cria as pastas por extensão e move os arquivos para sua respectiva pasta
+
+    relatory = ""
+
+    for ext, files_list in grouped_files.items():
+        if ext == 'py': continue
+        new_dir = path/f"{ext}-files"
+        if not new_dir.exists():
+            relatory += f"Directory {new_dir.name} created \n"
+        new_dir.mkdir(exist_ok=True)
+        for file in files_list:
+            new_path = new_dir / file.name
+            file.rename(new_path)
+            relatory += f"{file.name} was moved into {new_dir.name} \n"
+        relatory += "\n"
+    return relatory
+
 
 def parse_args() -> str:
     parser = argparse.ArgumentParser(prog="File Organizer", description="CLI Program to organize files by extension")
