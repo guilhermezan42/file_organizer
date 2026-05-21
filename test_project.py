@@ -1,5 +1,5 @@
 from pathlib import Path
-from project import group_files_by_extension, get_valid_directory, scan_files
+from project import group_files_by_extension, get_valid_directory, scan_files, organize_files
 import pytest
 
 
@@ -65,3 +65,17 @@ def test_scan_files(tmp_path):
     assert (hidden_file not in files)
 
 
+def test_organize_files(tmp_path):
+    file = tmp_path / "photo.png"
+
+    file.write_text("image")
+
+    grouped = {
+        "png": [file]
+    }
+
+    organize_files(tmp_path, grouped)
+
+    moved_file = tmp_path / "png-files" / "photo.png"
+
+    assert moved_file.exists()
