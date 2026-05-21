@@ -1,35 +1,56 @@
 import argparse
 from pathlib import Path
 
-EXTENSIONS_CONVERSION = {
-    'py': 'python-files',
-    'txt': 'text-files',
-    'pdf': 'pdf-files',
-    'md': 'md-files',
-    'jpeg': 'jpeg-files',
-    'png': 'image-files',
-}
+IGNORED_EXTENSIONS = {".py"}
 
 def main():
+
     directory_path = parse_args()
     validated_directory = get_valid_directory(directory_path)
-    files = get_files(validated_directory)
-    grouped_files = group_files(files)
+    files = scan_files(validated_directory)
+    grouped_files = group_files_by_extension(files)
     print(organize_files(validated_directory, grouped_files) )
 
 
-def get_files(path: Path) -> list[str]:
-    files = [x for x in path.iterdir() if x.is_file()]
+def parse_args() -> str | list:
+    parser = argparse.ArgumentParser(prog="File Organizer", description="CLI Program to organize files by extension")
+    parser.add_argument("directory_path", help=f"Directory path to organize, home path: {Path.home()} ") #? validar se está vazio required arg
+    args = parser.parse_args()
+
+    return args.directory_path
+
+
+def get_valid_directory(path:str|Path, home:Path|None ) -> Path:
+
+    path = Path(path)
+    path = path.resolve()
+
+    if path == Path.home():
+        raise ValueError("Refusing to organize home directory")
+    if path == Path("/"):
+        raise ValueError("Refusing to organize root directory")
+    if not path.exists():
+        raise ValueError("Path does not exist")
+    if not path.is_dir():
+        raise NotADirectoryError("Path is not a directory")
+    if not any(x.is_file() for x in path.iterdir()):
+        raise ValueError("Directory has no files to organize")    
+
+    return path
+
+
+def scan_files(path: Path) -> list[Path]:
+    files = [x for x in path.iterdir() if x.is_file() and not x.name.startswith(".")]
     return files
     
 
-def group_files(files:list) -> list:
+def group_files_by_extension(files:list[Path]) -> dict[str,list[Path]]:
     #? Group files by extension
     grouped_files = {}
 
     for file in files:
-        extension = file.name.split('.')[-1] #file.suffix
-        if extension not in grouped_files.keys():
+        extension = file.suffix.lstrip(".") or "no-extension"
+        if extension not in grouped_files:
             grouped_files[extension] = []
         grouped_files[extension].append(file)
     
@@ -42,37 +63,19 @@ def organize_files(path:Path, grouped_files:dict[str,list[Path]]) -> str:
     relatory = ""
 
     for ext, files_list in grouped_files.items():
-        if ext == 'py': continue
-        new_dir = path/f"{ext}-files"
-        if not new_dir.exists():
-            relatory += f"Directory {new_dir.name} created \n"
-        new_dir.mkdir(exist_ok=True)
+        if ext in IGNORED_EXTENSIONS: continue
+        folder_name = f"{ext}-files"
+        destination = path / folder_name
+        if not destination.exists():
+            relatory += f"Directory {destination.name} created \n"
+        destination.mkdir(exist_ok=True)
         for file in files_list:
-            new_path = new_dir / file.name
+            new_path = destination / file.name
             file.rename(new_path)
-            relatory += f"{file.name} was moved into {new_dir.name} \n"
+            relatory += f"Moved {file.name} --> {destination.name} \n"
         relatory += "\n"
     return relatory
 
-
-def parse_args() -> str:
-    parser = argparse.ArgumentParser(prog="File Organizer", description="CLI Program to organize files by extension")
-    parser.add_argument("directory_path", help="Directory path to organize") #? validar se está vazio required arg
-    #todo parser.add_argument("--home", '-h', action=)
-    args = parser.parse_args()
-    return args.directory_path
-
-def get_valid_directory(path: str | Path) -> Path:
-
-    path = Path(path)
-    if not path.exists():
-        raise ValueError("Path does not exist")
-    if not path.is_dir():
-        raise NotADirectoryError("Path is not a directory")
-    if not any(x.is_file() for x in path.iterdir()):
-        raise ValueError("Directory has no files to organize")    
-
-    return path.resolve()
 
 if __name__ == "__main__":
     main()
