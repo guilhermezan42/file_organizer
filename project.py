@@ -12,7 +12,7 @@ def main():
     print(organize_files(validated_directory, grouped_files) )
 
 
-def parse_args() -> str | list:
+def parse_args() -> str:
     parser = argparse.ArgumentParser(prog="File Organizer", description="CLI Program to organize files by extension")
     parser.add_argument("directory_path", help=f"Directory path to organize, home path: {Path.home()} ") #? validar se está vazio required arg
     args = parser.parse_args()
