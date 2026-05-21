@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-IGNORED_EXTENSIONS = {".py"}
+IGNORED_EXTENSIONS = {"py"}
 
 def main():
 
@@ -20,7 +20,7 @@ def parse_args() -> str | list:
     return args.directory_path
 
 
-def get_valid_directory(path:str|Path, home:Path|None ) -> Path:
+def get_valid_directory(path:str|Path ) -> Path:
 
     path = Path(path)
     path = path.resolve()
