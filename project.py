@@ -1,12 +1,15 @@
 import argparse
 from pathlib import Path
 
-IGNORED_EXTENSIONS = {"py"}
+IGNORED_EXTENSIONS = {".py"}
 
 def main():
 
     directory_path = parse_args()
-    validated_directory = get_valid_directory(directory_path)
+    try:
+        validated_directory = get_valid_directory(directory_path)
+    except (ValueError, NotADirectoryError) as e:
+        raise SystemExit(e)
     files = scan_files(validated_directory)
     grouped_files = group_files_by_extension(files)
     print(organize_files(validated_directory, grouped_files) )
@@ -49,7 +52,7 @@ def group_files_by_extension(files:list[Path]) -> dict[str,list[Path]]:
     grouped_files = {}
 
     for file in files:
-        extension = file.suffix.lstrip(".") or "no-extension"
+        extension = file.suffix.lower() or "no-extension"
         if extension not in grouped_files:
             grouped_files[extension] = []
         grouped_files[extension].append(file)
@@ -60,21 +63,21 @@ def group_files_by_extension(files:list[Path]) -> dict[str,list[Path]]:
 def organize_files(path:Path, grouped_files:dict[str,list[Path]]) -> str:
     #? Cria as pastas por extensão e move os arquivos para sua respectiva pasta
 
-    relatory = ""
+    report = ""
 
     for ext, files_list in grouped_files.items():
         if ext in IGNORED_EXTENSIONS: continue
-        folder_name = f"{ext}-files"
+        folder_name = f"{ext.lstrip('.')}-files"
         destination = path / folder_name
         if not destination.exists():
-            relatory += f"Directory {destination.name} created \n"
+            report += f"Directory {destination.name} created \n"
         destination.mkdir(exist_ok=True)
         for file in files_list:
             new_path = destination / file.name
             file.rename(new_path)
-            relatory += f"Moved {file.name} --> {destination.name} \n"
-        relatory += "\n"
-    return relatory
+            report += f"Moved {file.name} --> {destination.name} \n"
+        report += "\n"
+    return report
 
 
 if __name__ == "__main__":

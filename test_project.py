@@ -14,14 +14,14 @@ def test_group_files_by_extension():
     ]
 
     assert group_files_by_extension(files) == {
-        "png": [
+        ".png": [
             Path("photo.png"),
             Path("another_photo.png")
         ],
-        "mp3": [
+        ".mp3": [
             Path("music.mp3")
         ],
-        "pdf": [
+        ".pdf": [
             Path("document.pdf")
         ],
         "no-extension": [
